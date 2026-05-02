@@ -3,6 +3,12 @@
 ## Scenario Restatement
 Design a production-ready Spring order service for peak 10k requests/second.
 
+## Use Cases
+1. High-throughput order placement with strict consistency for inventory and payment.
+2. Security-sensitive operations requiring role and resource-owner authorization.
+3. External dependency degradation while maintaining customer-facing availability.
+4. Fast incident detection and rollback during canary rollouts.
+
 ## Target Architecture (Text)
 1. API Layer:
 - `OrderController`, `Validation`, unified error handler.

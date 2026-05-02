@@ -8,6 +8,11 @@ Prevent duplicate orders on retries, avoid inventory oversell under concurrency,
 2. Idempotency key comes from client or gateway.
 3. Stock updates must be strongly consistent.
 
+## Use Cases
+1. Payment gateway retries that replay the same create-order request.
+2. Flash-sale inventory where multiple users compete for the last units.
+3. Growing order traffic where query inefficiency starts impacting p95 latency.
+
 ## Solution Design
 1. Idempotency:
 - Persist `(idempotencyKey, requestHash, responseSnapshot, status, createdAt)`.

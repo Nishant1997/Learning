@@ -8,6 +8,11 @@ Improve cross-service traceability, remove noisy alerts, and shorten incident tr
 2. Logs are centralized and searchable.
 3. SLOs exist for core user journeys.
 
+## Use Cases
+1. Multi-service request failures where logs cannot be stitched without a correlation id.
+2. Alert fatigue where teams ignore noisy signals and miss user-impacting incidents.
+3. Slow triage cycles where lack of trace boundaries delays root-cause isolation.
+
 ## Solution Design
 1. Correlation strategy:
 - Accept `X-Request-Id`; generate one if missing.

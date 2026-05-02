@@ -8,6 +8,11 @@ Harden endpoint authorization, close token validation gaps during key rotation, 
 2. Roles include `USER`, `ADMIN`, `SUPPORT`.
 3. PII includes email, phone, card fragments, address lines.
 
+## Use Cases
+1. Admin-only operational APIs accidentally exposed to broader user roles.
+2. JWK key rotation windows causing intermittent token verification failures.
+3. Incident response audits where logs must be useful but free from sensitive fields.
+
 ## Solution Design
 1. Least privilege:
 - Restrict endpoint access at request matcher and method layers.

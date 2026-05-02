@@ -15,7 +15,7 @@
 4. Add JavaDoc for public APIs and meaningful methods.
 5. Include one paragraph: why this solution is efficient.
 
-## Testing Standards (JUnit/Mockito)
+## Testing Standards
 
 1. Follow Arrange-Act-Assert structure.
 2. Test behavior and edge cases, not implementation details.

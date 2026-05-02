@@ -9,8 +9,8 @@
 ## Phase 1: Java Core + Testing Foundation
 
 1. Java fundamentals, OOP, collections, exceptions, concurrency, JVM basics.
-2. JUnit deep practice: assertions, lifecycle, parameterized tests, edge cases.
-3. Mockito deep practice: stubs, spies, captors, strictness, anti-patterns.
+2. Testing deep practice: unit tests, mock tests, API testing, integration testing.
+3. Expand into contract, smoke/e2e, and performance testing basics.
 4. Build interview-grade Java practice set with efficient and documented solutions.
 
 ## Phase 2: SQL + Database Thinking

@@ -8,6 +8,11 @@ Handle dependency slowness and outages without causing retry storms or full serv
 2. Resilience4j is available.
 3. Some workflows can return degraded responses.
 
+## Use Cases
+1. Downstream catalog or payment service becoming slow during traffic spikes.
+2. Partial outage where non-critical dependency should degrade, not break checkout.
+3. Production-only failures not visible in fully mocked local test flows.
+
 ## Solution Design
 1. Retry and timeout budget:
 - End-to-end timeout budget: 1200 ms.

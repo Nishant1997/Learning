@@ -9,8 +9,7 @@
 ## Module Status
 
 - java: started
-- junit: not started
-- mockito: not started
+- testing: not started
 - sql: not started
 - database-design: not started
 - low-level-system-design: not started

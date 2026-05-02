@@ -1,105 +1,174 @@
-# Data Access and Transactions - Training
+# Data Access and Transactions — Training
 
-## Objective
-Learn Spring Data JPA in a practical way so you can model entities correctly, write robust repositories, and keep transaction behavior safe.
+## What Is This
 
-## 1) Concepts You Must Understand
+Spring Data JPA provides a repository abstraction that eliminates boilerplate CRUD code and gives you JPQL-based queries via method naming conventions. `@Transactional` is Spring's declarative transaction boundary, wrapping methods in a database transaction managed by `PlatformTransactionManager`. Together they form the persistence layer of most Spring Boot services.
 
-1. Entity represents persisted domain state and should not be your external API DTO.
-2. Repository abstracts CRUD and simple query logic.
-3. Transaction boundary should usually be in service layer.
-4. Read/write correctness under concurrency matters more than just passing tests.
+---
 
-Common failure types to recognize:
-1. N+1 query issue from lazy relationship traversal.
-2. Duplicate writes during retries without idempotency.
-3. Lost updates in concurrent modifications.
+## Where and Why to Use
 
-## 2) Code: How To Use It
+| Situation | Use |
+|---|---|
+| Standard CRUD on a relational DB | Spring Data `JpaRepository` |
+| Custom queries with a familiar API | `@Query` with JPQL or native SQL |
+| Atomic multi-repository operations | `@Transactional` on the service method |
+| Complex reporting/aggregation queries | JDBC Template or jOOQ |
+| High-throughput bulk inserts | Spring Data JDBC or JDBC Template |
 
-### A. Entity + repository basics
+---
+
+## Syntax at a Glance
+
+| Annotation / Class | Purpose |
+|---|---|
+| `@Entity` | Maps a class to a DB table |
+| `@Id` | Marks the primary key field |
+| `@GeneratedValue` | Auto-generates PK values |
+| `@Column` | Column mapping options (name, nullable, length) |
+| `@OneToMany` / `@ManyToOne` | Relationship mapping |
+| `@Transactional` | Declares a transaction boundary on a method/class |
+| `@Query` | Custom JPQL or native SQL on repository method |
+| `@Modifying` | Marks a `@Query` as UPDATE/DELETE |
+| `@Lock(LockModeType)` | Applies optimistic/pessimistic locking |
+| `@Version` | Optimistic locking version field |
+| `JpaRepository<T, ID>` | Repository interface with CRUD + pagination |
+| `Pageable` | Pagination and sorting parameters |
+| `@EntityGraph` | Eagerly fetch specified associations |
+
+---
+
+## Code Examples
+
+### A. Entity with version-based optimistic locking
 ```java
 @Entity
 @Table(name = "orders")
-public class OrderEntity {
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+public class Order {
 
-	@Column(nullable = false)
-	private String customerId;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-	@Column(nullable = false)
-	private BigDecimal amount;
+    @Version
+    private int version;
 
-	// getters/setters omitted for brevity
-}
+    private String customerId;
+    private String status;
 
-public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
-	List<OrderEntity> findByCustomerId(String customerId);
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<OrderItem> items = new ArrayList<>();
 }
 ```
 
-### B. Service transaction boundary
+### B. Repository with custom queries
+```java
+public interface OrderRepository extends JpaRepository<Order, Long> {
+
+    @Query("SELECT o FROM Order o JOIN FETCH o.items WHERE o.customerId = :customerId")
+    List<Order> findByCustomerIdWithItems(@Param("customerId") String customerId);
+
+    @Modifying
+    @Query("UPDATE Order o SET o.status = :status WHERE o.id = :id")
+    void updateStatus(@Param("id") Long id, @Param("status") String status);
+
+    Page<Order> findByStatusOrderByCreatedAtDesc(String status, Pageable pageable);
+}
+```
+
+### C. Service with transaction boundary
 ```java
 @Service
+@Transactional(readOnly = true)
 public class OrderService {
 
-	private final OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
+    private final InventoryClient inventoryClient;
 
-	public OrderService(OrderRepository orderRepository) {
-		this.orderRepository = orderRepository;
-	}
+    @Transactional
+    public Order createOrder(CreateOrderRequest request) {
+        inventoryClient.reserve(request.items());  // external call before locking
+        Order order = Order.from(request);
+        return orderRepository.save(order);
+    }
 
-	@Transactional
-	public OrderEntity createOrder(String customerId, BigDecimal amount) {
-		OrderEntity entity = new OrderEntity();
-		entity.setCustomerId(customerId);
-		entity.setAmount(amount);
-		return orderRepository.save(entity);
-	}
+    public Order get(Long id) {
+        return orderRepository.findById(id)
+            .orElseThrow(() -> new OrderNotFoundException(id));
+    }
 }
 ```
 
-### C. Query optimization with explicit fetch
+### D. Pessimistic lock for inventory
 ```java
-public interface OrderQueryRepository extends JpaRepository<OrderEntity, Long> {
-
-	@Query("select o from OrderEntity o where o.customerId = :customerId")
-	List<OrderEntity> findForCustomer(@Param("customerId") String customerId);
-}
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("SELECT i FROM Inventory i WHERE i.productId = :productId")
+Optional<Inventory> findByProductIdForUpdate(@Param("productId") String productId);
 ```
 
-## 3) Widely Used Methods and Annotations
+---
 
-JPA and Spring Data annotations:
-1. `@Entity`, `@Table`, `@Id`, `@GeneratedValue`
-2. `@Column`, `@ManyToOne`, `@OneToMany`, `@JoinColumn`
-3. `@Transactional`
-4. `@Version` for optimistic locking
+## Problems It Solves
 
-Repository methods used frequently:
-1. `save(...)`
-2. `findById(...)`
-3. `findAll(...)`
-4. `existsById(...)`
-5. `deleteById(...)`
-6. Derived queries like `findByStatusAndCreatedAtAfter(...)`
+1. **Boilerplate CRUD** — without Spring Data, every repo needs manual `EntityManager` calls for `find`, `persist`, `merge`, `delete`. Spring Data eliminates this.
+2. **N+1 queries** — lazy loading associations in a loop produces N+1 queries. `JOIN FETCH` / `@EntityGraph` solves it declaratively.
+3. **Partial failure** — without `@Transactional` on the service, two repository calls in one method can partially commit (first saves, second throws, inconsistent state). `@Transactional` makes them atomic.
+4. **Concurrent update corruption** — `@Version` with optimistic locking prevents two concurrent writers from both committing their version — the second gets `OptimisticLockException`.
+5. **Checked exception rollback** — by default, Spring only rolls back on `RuntimeException`. Being explicit with `rollbackFor` prevents silent commits on checked exceptions.
 
-Query helpers:
-1. `@Query(...)`
-2. `Pageable` and `Page<T>` for pagination
-3. `Sort` for deterministic ordering
+---
 
-## 4) Recall Drills
+## Methods and APIs
 
-1. Write a minimal `@Entity` and `JpaRepository` from memory.
-2. Explain when to put `@Transactional` at service method level.
-3. Explain one strategy to avoid N+1 queries.
-4. Explain optimistic locking with `@Version` in one minute.
+**JpaRepository<T, ID>**
+- `save(T)` — insert or update (uses `@Version` for optimistic check)
+- `findById(ID)` → `Optional<T>`
+- `getReferenceById(ID)` — proxy, no SELECT until accessed
+- `findAll(Pageable)` → `Page<T>`
+- `deleteById(ID)`
+- `existsById(ID)`
 
-## 5) References
+**@Transactional attributes**
+- `readOnly = true` — optimises for SELECT-only; disables dirty checking
+- `rollbackFor` — trigger rollback on specified checked exception
+- `noRollbackFor` — suppress rollback for specific exceptions
+- `isolation` — `READ_COMMITTED` (default), `REPEATABLE_READ`, `SERIALIZABLE`
+- `propagation` — `REQUIRED` (default, join or create), `REQUIRES_NEW` (always new), `NESTED`
+- `timeout` — max seconds; throws `TransactionTimedOutException`
 
-1. Spring Data JPA Reference: https://docs.spring.io/spring-data/jpa/reference/
-2. JPA Entity Mapping (Hibernate User Guide): https://docs.jboss.org/hibernate/orm/current/userguide/html_single/Hibernate_User_Guide.html
-3. Spring Transaction Management: https://docs.spring.io/spring-framework/reference/data-access/transaction.html
+---
+
+## Best Practices
+
+1. **`@Transactional` on the service, not the repository** — one service method may call multiple repositories; the service owns the transaction boundary.
+2. **Use `readOnly = true` on read methods** — hints Hibernate to skip dirty checking and snapshot creation; reduces memory pressure.
+3. **Never expose entities from controllers** — map to DTOs at the service layer.
+4. **Count queries in tests** — add an assertion on query count (via `datasource-proxy`) in key service tests to catch N+1 regressions.
+5. **Use `@Modifying` + `@Transactional` for bulk updates** — individual `save()` calls in a loop generate N UPDATE statements; a single `@Query`/`@Modifying` generates one.
+
+---
+
+## Gotchas and Pitfalls
+
+1. **`@Transactional` on private methods is ignored** — Spring AOP proxy only intercepts public methods. Put `@Transactional` only on public service methods.
+2. **`@Transactional` self-invocation bypass** — `this.transactionalMethod()` inside the same class bypasses the AOP proxy. Use injection or restructure.
+3. **`LazyInitializationException` outside transaction** — accessing a lazy association after the entity session is closed throws this. Fix by loading the association before the service method returns, or using `@Transactional(readOnly = true)`.
+4. **Checked exceptions not rolled back** — by default, `@Transactional` does NOT rollback for checked exceptions. Add `rollbackFor` explicitly.
+5. **Flushing order** — JPA flushes dirty state before executing a `@Modifying` query only if `clearAutomatically = true` is set. Without it, stale in-memory state may be read after the bulk update.
+
+---
+
+## Recall Drills
+
+1. Write a repository with a JOIN FETCH query from memory.
+2. Explain why `@Transactional` on the repository (not service) can cause inconsistency.
+3. Explain how `@Version` prevents a dirty write.
+4. Explain the default rollback behaviour and how to change it.
+5. Explain `readOnly = true` and when to use it.
+
+---
+
+## References
+
+- Spring Data JPA: https://docs.spring.io/spring-data/jpa/reference/jpa.html
+- JPA Transactions: https://docs.spring.io/spring-framework/reference/data-access/transaction.html
+- Hibernate User Guide: https://docs.jboss.org/hibernate/orm/current/userguide/html_single/Hibernate_User_Guide.html

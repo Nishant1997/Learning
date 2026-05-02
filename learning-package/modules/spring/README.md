@@ -21,24 +21,18 @@ By the end of this module, you should be able to:
 
 ## Sections
 
-- `concepts/`: topic-wise progression with training, production, and interview depth.
+- `concepts/`: topic-wise progression with 4 files in each concept folder.
+- `practice/level-1-junior/` to `practice/level-5-distinguished/`: level-wise generic strengthening problems.
 - `practice/problems/`: scenario-driven backend problem sets.
-- `practice/solutions/`: structured solution expectations and references.
-- `projects/`: project blueprints for portfolio and production readiness.
+- `practice/solutions/`: structured solution references.
 
-## Concepts Format (For Learning and Recall)
+## Concept Folder Standard
 
-Training notes are designed in this order:
-1. Concepts to read and understand.
-2. Code usage examples to implement.
-3. Widely used methods and annotations to memorize.
-4. Reference links for deeper revision.
-
-Use this as your recall loop:
-1. Read concepts.
-2. Re-type code from memory.
-3. Recite methods and annotations without notes.
-4. Use references only when you get stuck.
+Each concept folder now uses this fixed structure:
+1. `01-training.md`: what it is, syntax, where/why to use, methods/APIs, problems it solves, examples, best practices, and gotchas.
+2. `02-production.md`: production issue types, symptoms, identification steps, debug playbook, and fix patterns.
+3. `03-interview.md`: Level 1 to Level 5 interview prep (Junior to Distinguished Engineer).
+4. `04-practice.md`: concept-specific implementation and debugging exercises.
 
 ## Concept-Wise Learning Order
 
@@ -50,6 +44,7 @@ Use this as your recall loop:
 6. `06-observability-and-operability/01-training.md`
 
 Then complete each topic's `02-production.md` and `03-interview.md` before moving ahead.
+Then complete each topic's `04-practice.md` before moving to the next concept.
 
 ## How To Study This Module
 

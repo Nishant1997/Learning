@@ -8,6 +8,11 @@ Build backward-compatible API evolution, enforce consistent error responses, and
 2. JSON over HTTP, versioning via additive fields (no breaking rename/removal in same major version).
 3. Request id is passed as `X-Request-Id` and generated when missing.
 
+## Use Cases
+1. Mobile app version lag where old clients still consume existing response fields.
+2. Frontend requiring one stable error envelope for all backend failures.
+3. Complex checkout payloads where nested item validation must fail fast and clearly.
+
 ## Solution Design
 1. Additive contract evolution:
 - Only add optional response fields.

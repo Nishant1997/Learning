@@ -23,8 +23,7 @@ A long-term, interview-focused knowledge base designed like a technical book:
 ## Current Modules
 
 - `java`
-- `junit`
-- `mockito`
+- `testing`
 - `ai`
 - `sql`
 - `low-level-system-design`
